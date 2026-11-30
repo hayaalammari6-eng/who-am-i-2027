@@ -1,1 +1,218 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#581b34">
+<title>منو أنا؟ | 2027</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, #873b58, #32101f);
+  color: #eee9ec;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 25px;
+}
+main {
+  max-width: 550px;
+  margin: auto;
+  padding: 25px;
+  border: 1px solid #bbaab4;
+  border-radius: 25px;
+  background: #581b34;
+}
+.year {
+  font-family: Georgia, serif;
+  font-size: 75px;
+  color: #d6d2d5;
+  margin: 15px;
+}
+h1 { font-size: 38px; }
+input, select, button {
+  width: 100%;
+  padding: 15px;
+  margin: 7px 0;
+  border: none;
+  border-radius: 12px;
+  font-size: 18px;
+}
+button {
+  background: #d6d2d5;
+  color: #581b34;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:disabled { opacity: .4; }
+input, select {
+  background: #f0edf0;
+  color: #581b34;
+}
+.person {
+  background: #ffffff12;
+  padding: 10px;
+  margin: 6px 0;
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.person button {
+  width: auto;
+  padding: 5px 12px;
+  margin: 0;
+}
+.secret {
+  background: #d6d2d5;
+  color: #581b34;
+  padding: 25px;
+  border-radius: 20px;
+  margin: 20px 0;
+  font-size: 32px;
+  font-weight: bold;
+}
+.small { font-size: 13px; opacity: .8; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<p>✦ HAPPY NEW YEAR ✦</p>
+<div class="year">2027</div>
+<p class="small">FAMILY GAME NIGHT</p>
+<h1>منو أنا؟ 🎭</h1>
+<p>قلدي الشخصية وخلي العايلة تخمن!</p>
+
+<section id="registration">
+<h2>تسجيل المشاركات</h2>
+<input id="name" placeholder="اكتبي اسمج">
+<button onclick="addName()">تسجيل الاسم</button>
+<p id="count"></p>
+<div id="names"></div>
+<button id="start" onclick="startGame()">ابدئي اللعبة ✦</button>
+</section>
+
+<section id="game" hidden>
+<h2>لوحة التحكم</h2>
+<select id="player" onchange="selectPlayer()"></select>
+<p id="turn"></p>
+<button id="draw" onclick="drawName()" disabled>
+اسحبي شخصية عشوائية
+</button>
+<div id="secret" class="secret" hidden></div>
+<button id="hide" onclick="toggleSecret()" hidden>
+إخفاء الاسم
+</button>
+<button onclick="nextTurn()">الدور التالي</button>
+<button onclick="back()">الرجوع للأسماء</button>
+</section>
+
+<p class="small">✦ New Year • New Memories ✦</p>
+</main>
+
+<script>
+let names = JSON.parse(localStorage.getItem("family2027") || "[]");
+let used = [];
+let target = "";
+
+const $ = id => document.getElementById(id);
+
+function render() {
+  $("names").replaceChildren();
+  names.forEach((n, i) => {
+    let row = document.createElement("div");
+    row.className = "person";
+    let label = document.createElement("span");
+    label.textContent = n;
+    let btn = document.createElement("button");
+    btn.textContent = "×";
+    btn.onclick = () => {
+      names.splice(i, 1);
+      render();
+    };
+    row.append(label, btn);
+    $("names").append(row);
+  });
+  $("count").textContent = "عدد المشاركات: " + names.length;
+  $("start").disabled = names.length < 2;
+  localStorage.setItem("family2027", JSON.stringify(names));
+}
+
+function addName() {
+  let n = $("name").value.trim();
+  if (!n) return;
+  if (names.includes(n)) {
+    alert("الاسم مسجل من قبل");
+    return;
+  }
+  names.push(n);
+  $("name").value = "";
+  render();
+}
+
+function startGame() {
+  if (names.length < 2) return;
+  $("registration").hidden = true;
+  $("game").hidden = false;
+  $("player").replaceChildren(new Option("اختاري صاحبة الدور", ""));
+  names.forEach(n => $("player").add(new Option(n,n)));
+  used = [];
+  nextTurn();
+}
+
+function selectPlayer() {
+  target = "";
+  $("secret").hidden = true;
+  $("hide").hidden = true;
+  let p = $("player").value;
+  $("turn").textContent = p ? p + "، دورج!" : "";
+  $("draw").disabled = !p;
+}
+
+function drawName() {
+  let p = $("player").value;
+  if (!p || target) return;
+  let pool = names.filter(n => n !== p && !used.includes(n));
+  if (!pool.length) {
+    if (!confirm("خلصت الشخصيات المتاحة لج. نبدأ دورة سحب يديدة؟")) return;
+    used = [];
+    pool = names.filter(n => n !== p);
+  }
+  target = pool[Math.floor(Math.random() * pool.length)];
+  used.push(target);
+  $("secret").textContent = target;
+  $("secret").hidden = false;
+  $("hide").hidden = false;
+  $("hide").textContent = "إخفاء الاسم";
+  $("draw").disabled = true;
+}
+
+function toggleSecret() {
+  $("secret").hidden = !$("secret").hidden;
+  $("hide").textContent = $("secret").hidden
+    ? "إظهار الاسم" : "إخفاء الاسم";
+}
+
+function nextTurn() {
+  $("player").value = "";
+  selectPlayer();
+}
+
+function back() {
+  $("game").hidden = true;
+  $("registration").hidden = false;
+  render();
+}
+
+$("name").addEventListener("keydown", e => {
+  if (e.key === "Enter") addName();
+});
+render();
+</script>
+</body>
+</html>
+
